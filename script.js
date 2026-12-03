@@ -1,13 +1,8 @@
 (() => {
   const elements = {
-    connectionPill: document.querySelector("#connection-pill"),
-    connectionLabel: document.querySelector("#connection-label"),
-    questionDate: document.querySelector("#question-date"),
-    resetClock: document.querySelector("#reset-clock"),
     questionPrompt: document.querySelector("#question-prompt"),
-    questionContext: document.querySelector("#question-context"),
+    resetClock: document.querySelector("#reset-clock"),
     voteForm: document.querySelector("#vote-form"),
-    answerInput: document.querySelector("#answer-input"),
     answerOutput: document.querySelector("#answer-output"),
     answerSlider: document.querySelector("#answer-slider"),
     unitLabel: document.querySelector("#unit-label"),
@@ -19,10 +14,8 @@
     meanValue: document.querySelector("#mean-value"),
     meanUnit: document.querySelector("#mean-unit"),
     medianValue: document.querySelector("#median-value"),
+    medianUnit: document.querySelector("#median-unit"),
     responseCount: document.querySelector("#response-count"),
-    yourAnswerNote: document.querySelector("#your-answer-note"),
-    setupPanel: document.querySelector("#setup-panel"),
-    footerYear: document.querySelector("#footer-year"),
   };
 
   const config = window.GOLDEN_MEAN_CONFIG || {};
@@ -34,15 +27,9 @@
   let currentState = null;
   let refreshInFlight = null;
   let isSubmitting = false;
+  let hasAnswerSelection = false;
   let expiryTime = 0;
   let expiryRefreshStarted = false;
-
-  elements.footerYear.textContent = String(new Date().getFullYear());
-
-  function setConnection(state, label) {
-    elements.connectionPill.dataset.state = state;
-    elements.connectionLabel.textContent = label;
-  }
 
   function setMessage(message, state = "") {
     elements.voteMessage.textContent = message;
@@ -107,30 +94,18 @@
     return new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(Number(value));
   }
 
-  function formatDate(dateString) {
-    const date = new Date(`${dateString}T00:00:00+09:00`);
-    return new Intl.DateTimeFormat(undefined, {
-      weekday: "long",
-      month: "long",
-      day: "numeric",
-      year: "numeric",
-      timeZone: "Asia/Seoul",
-    }).format(date);
-  }
-
   function setAnswerControlsEnabled(enabled) {
     const canUseControls = enabled && !isSubmitting;
-    elements.answerInput.disabled = !canUseControls;
     elements.answerSlider.disabled = !canUseControls;
     elements.submitButton.disabled = !canUseControls || !isValidAnswer();
   }
 
   function isValidAnswer() {
-    if (!currentState || elements.answerInput.value.trim() === "") {
+    if (!currentState || !hasAnswerSelection) {
       return false;
     }
 
-    const answer = Number(elements.answerInput.value);
+    const answer = Number(elements.answerSlider.value);
     const { min, max, step } = currentState.question;
     if (!Number.isFinite(answer) || answer < Number(min) || answer > Number(max)) {
       return false;
@@ -141,40 +116,38 @@
   }
 
   function updateAnswerPreview() {
-    const rawValue = elements.answerInput.value.trim();
-    if (!rawValue || !Number.isFinite(Number(rawValue))) {
-      elements.answerOutput.textContent = "—";
-    } else {
-      elements.answerOutput.textContent = `${formatNumber(rawValue)} ${currentState?.question.unit || ""}`.trim();
-      if (currentState) {
-        const number = Number(rawValue);
-        const min = Number(currentState.question.min);
-        const max = Number(currentState.question.max);
-        elements.answerSlider.value = String(Math.max(min, Math.min(max, number)));
-      }
-    }
+    elements.answerOutput.textContent = hasAnswerSelection && currentState
+      ? formatNumber(elements.answerSlider.value)
+      : "—";
     setAnswerControlsEnabled(Boolean(currentState));
   }
 
+  function getNeutralSliderValue(min, max, step) {
+    const intervalCount = Math.round((max - min) / step);
+    const middleInterval = Math.round(intervalCount / 2);
+    return Number((min + middleInterval * step).toFixed(8));
+  }
+
   function renderClock() {
-    if (!expiryTime) {
-      elements.resetClock.textContent = "Resets at midnight KST";
+    if (!Number.isFinite(expiryTime) || !expiryTime) {
+      elements.resetClock.textContent = "New question at midnight KST";
       return;
     }
 
     const remaining = Math.max(0, Math.floor((expiryTime - Date.now()) / 1000));
     if (remaining === 0) {
-      elements.resetClock.textContent = "Changing questions…";
+      elements.resetClock.textContent = "New question loading…";
       if (!expiryRefreshStarted) {
         expiryRefreshStarted = true;
-        window.setTimeout(() => refreshState(true), 250);
+        window.setTimeout(refreshState, 250);
       }
       return;
     }
 
     const hours = Math.floor(remaining / 3600);
     const minutes = Math.floor((remaining % 3600) / 60);
-    elements.resetClock.textContent = `Resets in ${hours}h ${String(minutes).padStart(2, "0")}m KST`;
+    elements.resetClock.textContent =
+      `New question in ${hours}h ${String(minutes).padStart(2, "0")}m (KST)`;
   }
 
   function renderState(state) {
@@ -187,56 +160,36 @@
     const max = Number(question.max);
     const step = Number(question.step);
 
-    elements.questionDate.textContent = `${formatDate(state.date)} · Korea Standard Time`;
     elements.questionPrompt.textContent = question.prompt;
-    elements.questionContext.textContent = question.context;
     elements.unitLabel.textContent = question.unit;
-    elements.minLabel.textContent = `${formatNumber(min)} ${question.unit}`;
-    elements.maxLabel.textContent = `${formatNumber(max)} ${question.unit}`;
-
-    elements.answerInput.min = String(min);
-    elements.answerInput.max = String(max);
-    elements.answerInput.step = String(step);
+    elements.minLabel.textContent = formatNumber(min);
+    elements.maxLabel.textContent = formatNumber(max);
     elements.answerSlider.min = String(min);
     elements.answerSlider.max = String(max);
     elements.answerSlider.step = String(step);
 
-    const savedAnswer = results.my_vote === null ? null : Number(results.my_vote);
-    if (savedAnswer !== null) {
-      elements.answerInput.value = String(savedAnswer);
-      elements.answerSlider.value = String(savedAnswer);
-      elements.submitLabel.textContent = "Update my number";
-      elements.yourAnswerNote.textContent = `Your number is ${formatNumber(savedAnswer)} ${question.unit}. You can change it until the day ends.`;
-      setMessage("Your answer is saved for this browser.");
-    } else {
-      elements.answerInput.value = "";
-      elements.answerSlider.value = String(min + (max - min) / 2);
-      elements.submitLabel.textContent = "Save my number";
-      elements.yourAnswerNote.textContent = "Your answer can be changed until the day ends.";
-      setMessage("Move the slider or type a number, then save it.");
-    }
+    const savedAnswer =
+      results.my_vote === null || results.my_vote === undefined
+        ? null
+        : Number(results.my_vote);
+    hasAnswerSelection = savedAnswer !== null;
+    elements.answerSlider.value = String(
+      savedAnswer ?? getNeutralSliderValue(min, max, step),
+    );
+    elements.submitLabel.textContent = savedAnswer === null ? "Submit" : "Update";
+    elements.answerOutput.textContent = hasAnswerSelection ? formatNumber(savedAnswer) : "—";
 
-    elements.answerOutput.textContent = savedAnswer === null
-      ? "—"
-      : `${formatNumber(savedAnswer)} ${question.unit}`;
     const responseCount = Number(results.count || 0);
     const canShowAggregate = responseCount >= 3;
     elements.meanValue.textContent = canShowAggregate ? formatNumber(results.mean) : "—";
-    elements.meanUnit.textContent = canShowAggregate
-      ? question.unit
-      : responseCount === 0
-        ? "Waiting for the first answer"
-        : `${3 - responseCount} more ${responseCount === 2 ? "response" : "responses"} to reveal the crowd numbers`;
+    elements.meanUnit.textContent = canShowAggregate ? question.unit : "";
     elements.medianValue.textContent = canShowAggregate ? formatNumber(results.median) : "—";
+    elements.medianUnit.textContent = canShowAggregate ? question.unit : "";
     elements.responseCount.textContent = new Intl.NumberFormat().format(responseCount);
 
-    if (storageAvailable) {
-      setConnection("ready", "Poll is live");
-    } else {
-      setConnection("ready", "Poll is live · this tab only");
-      setMessage("Browser storage is unavailable; this answer may not be remembered after you leave this tab.");
-    }
-
+    setMessage(
+      storageAvailable ? "" : "This browser may not remember your answer after you close this tab.",
+    );
     renderClock();
     setAnswerControlsEnabled(true);
   }
@@ -270,13 +223,9 @@
     return responseData;
   }
 
-  async function refreshState(quiet = false) {
+  async function refreshState() {
     if (refreshInFlight) {
       return refreshInFlight;
-    }
-
-    if (!quiet) {
-      setConnection("loading", "Refreshing");
     }
 
     refreshInFlight = callRpc("gm_get_daily_state", {
@@ -290,11 +239,10 @@
         return state;
       })
       .catch((error) => {
-        setConnection("error", "Poll unavailable");
-        setMessage(
-          "Could not load today’s poll. Check the Supabase URL, publishable key, and SQL migration, then refresh.",
-          "error",
-        );
+        if (!currentState) {
+          elements.questionPrompt.textContent = "Today’s question is unavailable.";
+        }
+        setMessage("Could not load the poll. Check the connection and try again.", "error");
         console.error("Golden Mean could not load its daily state:", error);
         return null;
       })
@@ -314,26 +262,26 @@
 
     isSubmitting = true;
     setAnswerControlsEnabled(false);
-    setMessage("Saving your number…");
+    setMessage("Saving…");
 
     try {
       const updatedState = await callRpc("gm_cast_daily_vote", {
         p_browser_token: browserToken,
         p_expected_question_id: Number(currentState.question.id),
         p_expected_date: currentState.date,
-        p_value: Number(elements.answerInput.value),
+        p_value: Number(elements.answerSlider.value),
       });
 
       renderState(updatedState);
-      setMessage("Saved. Thanks for adding your perspective.");
+      setMessage("Saved.");
     } catch (error) {
       if (String(error.message).toLowerCase().includes("question has ended")) {
-        setMessage("That question just ended. Loading the new one…");
-        await refreshState(true);
+        setMessage("Question ended. Loading the next one…");
+        await refreshState();
       } else if (String(error.message).toLowerCase().includes("choose a number")) {
-        setMessage("Choose a number in the range shown above.", "error");
+        setMessage("Choose a value in the displayed range.", "error");
       } else {
-        setMessage("Could not save your number. Check your connection and try again.", "error");
+        setMessage("Could not save. Check the connection and try again.", "error");
         console.error("Golden Mean could not save a vote:", error);
       }
     } finally {
@@ -342,26 +290,21 @@
     }
   }
 
-  elements.answerInput.addEventListener("input", updateAnswerPreview);
   elements.answerSlider.addEventListener("input", () => {
-    elements.answerInput.value = elements.answerSlider.value;
+    hasAnswerSelection = true;
     updateAnswerPreview();
   });
   elements.voteForm.addEventListener("submit", submitVote);
   window.setInterval(renderClock, 1000);
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible" && currentState) {
-      refreshState(true);
+      refreshState();
     }
   });
 
   if (!hasValidConfiguration()) {
-    setConnection("setup", "Setup needed");
-    elements.questionPrompt.textContent = "Your daily question starts here.";
-    elements.questionContext.textContent = "Connect a Supabase project to open the poll to everyone.";
-    elements.questionDate.textContent = "One shared question · every 24 hours";
-    setMessage("Add a Supabase project URL and publishable key to config.js.", "error");
-    elements.setupPanel.hidden = false;
+    elements.questionPrompt.textContent = "Today’s question is unavailable.";
+    setMessage("Add the Supabase URL and publishable key in config.js.", "error");
     return;
   }
 
@@ -369,7 +312,7 @@
     browserToken = getBrowserToken();
     refreshState();
   } catch (error) {
-    setConnection("error", "Secure browser required");
+    elements.questionPrompt.textContent = "Open the poll over HTTPS to vote.";
     setMessage(error.message, "error");
   }
 })();
