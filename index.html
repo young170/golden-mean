@@ -4,193 +4,79 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light" />
-    <meta name="theme-color" content="#f2efe6" />
+    <meta name="theme-color" content="#ffffff" />
     <meta
       name="description"
-      content="One anonymous number a day. See where the crowd lands on everyday questions."
+      content="One daily question. Give a number and see the crowd's mean and median."
     />
-    <title>The Golden Mean — one question, every day</title>
+    <title>How low can you go?</title>
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="./styles.css" />
     <script defer src="./config.js"></script>
     <script defer src="./script.js"></script>
   </head>
   <body>
-    <div class="page-shell">
-      <header class="site-header">
-        <a class="wordmark" href="./" aria-label="The Golden Mean home">
-          <span class="wordmark-mark" aria-hidden="true">g</span>
-          <span class="wordmark-name">THE GOLDEN MEAN</span>
-        </a>
-        <div class="header-right">
-          <a class="text-link" href="#how-it-works">How it works</a>
-          <span class="connection-pill" id="connection-pill" data-state="loading">
-            <span class="connection-dot" aria-hidden="true"></span>
-            <span id="connection-label">Connecting</span>
-          </span>
-        </div>
-      </header>
+    <main class="poll-page">
+      <h1 class="page-title">How low can you go?</h1>
 
-      <main>
-        <section class="intro" aria-labelledby="intro-title">
-          <p class="eyebrow"><span class="eyebrow-line" aria-hidden="true"></span> A DAILY CROWD POLL</p>
-          <h1 id="intro-title">Where do we<br /><em>land, together?</em></h1>
-          <p class="intro-copy">
-            One everyday question. One number from you. A fresh perspective from everyone.
-          </p>
-        </section>
+      <section class="daily-poll" aria-labelledby="question-prompt">
+        <h2 id="question-prompt" class="question-prompt">Loading today’s question…</h2>
 
-        <section class="poll-layout" aria-label="Today's poll">
-          <article class="question-card" aria-labelledby="question-prompt">
-            <div class="question-card-top">
-              <div>
-                <p class="eyebrow eyebrow-dark">TODAY’S QUESTION</p>
-                <p class="question-date" id="question-date">Loading the daily question…</p>
-              </div>
-              <div class="reset-badge" aria-live="polite">
-                <span class="reset-icon" aria-hidden="true">↻</span>
-                <span id="reset-clock">Resets at midnight KST</span>
-              </div>
-            </div>
-
-            <div class="question-copy">
-              <span class="question-index" aria-hidden="true">01 / 01</span>
-              <h2 id="question-prompt">Finding today’s question…</h2>
-              <p id="question-context" class="question-context">
-                The crowd is gathering its thoughts.
-              </p>
-            </div>
-
-            <div class="question-rule" aria-hidden="true"><span></span></div>
-
-            <div class="poll-content">
-              <form id="vote-form" class="vote-form">
-                <div class="answer-heading">
-                  <label for="answer-input">Your number</label>
-                  <output id="answer-output" for="answer-input">—</output>
-                </div>
-
-                <div class="number-entry">
-                  <input
-                    id="answer-input"
-                    name="answer"
-                    type="number"
-                    inputmode="decimal"
-                    step="any"
-                    placeholder="0"
-                    autocomplete="off"
-                    required
-                    disabled
-                  />
-                  <span id="unit-label" class="unit-label">—</span>
-                </div>
-
-                <label class="visually-hidden" for="answer-slider">Adjust your number</label>
-                <input id="answer-slider" class="answer-slider" type="range" min="0" max="10" step="1" value="0" disabled />
-                <div class="range-labels" aria-hidden="true">
-                  <span id="min-label">—</span>
-                  <span id="max-label">—</span>
-                </div>
-
-                <button id="submit-vote" class="submit-button" type="submit" disabled>
-                  <span id="submit-label">Save my number</span>
-                  <span class="button-arrow" aria-hidden="true">↗</span>
-                </button>
-                <p id="vote-message" class="vote-message" role="status" aria-live="polite">
-                  Loading today’s poll…
-                </p>
-              </form>
-
-              <aside class="results-panel" aria-labelledby="results-title">
-                <div class="results-heading">
-                  <div>
-                    <p class="eyebrow eyebrow-dark">THE CROWD</p>
-                    <h3 id="results-title">So far</h3>
-                  </div>
-                  <span class="results-mark" aria-hidden="true">∿</span>
-                </div>
-
-                <div class="result-feature">
-                  <span class="result-label">The mean</span>
-                  <strong id="mean-value" class="result-value">—</strong>
-                  <span class="result-unit" id="mean-unit">Waiting for the first answer</span>
-                </div>
-
-                <div class="result-secondary">
-                  <div class="result-small">
-                    <span class="result-label">The median</span>
-                    <strong id="median-value">—</strong>
-                  </div>
-                  <div class="result-small result-count">
-                    <span class="result-label">Responses</span>
-                    <strong id="response-count">0</strong>
-                  </div>
-                </div>
-
-                <p class="result-note" id="your-answer-note">
-                  Your answer can be changed until the day ends.
-                </p>
-              </aside>
-            </div>
-          </article>
-
-          <div class="side-note" aria-label="A note about the poll">
-            <span class="side-note-mark" aria-hidden="true">✳</span>
-            <p>Not a verdict.<br /><strong>A snapshot of what we think.</strong></p>
+        <form id="vote-form" class="vote-form">
+          <div class="answer-display">
+            <output id="answer-output" for="answer-slider" aria-live="polite">—</output>
+            <span id="unit-label" class="unit-label"></span>
           </div>
-        </section>
 
-        <section class="how-section" id="how-it-works" aria-labelledby="how-title">
-          <div class="how-heading">
-            <p class="eyebrow">SIMPLE BY DESIGN</p>
-            <h2 id="how-title">A little less noise.<br /><em>A little more signal.</em></h2>
+          <label class="visually-hidden" for="answer-slider">Choose your answer</label>
+          <input
+            id="answer-slider"
+            class="answer-slider"
+            type="range"
+            min="0"
+            max="10"
+            step="1"
+            value="5"
+            disabled
+          />
+          <div class="range-labels" aria-hidden="true">
+            <span id="min-label">0</span>
+            <span id="max-label">10</span>
           </div>
-          <div class="how-steps">
-            <article class="how-step">
-              <span class="step-number">01</span>
-              <h3>One question</h3>
-              <p>Everyone gets the same prompt for the day. It changes at midnight in Korea Standard Time.</p>
-            </article>
-            <article class="how-step">
-              <span class="step-number">02</span>
-              <h3>Just a number</h3>
-              <p>No account, name, or email. Your browser keeps a random token so you can revise your answer today.</p>
-            </article>
-            <article class="how-step">
-              <span class="step-number">03</span>
-              <h3>See the middle</h3>
-              <p>Compare the mean and median. Only the daily crowd summary is shown to other visitors.</p>
-            </article>
+
+          <button id="submit-vote" class="submit-button" type="submit" disabled>
+            <span id="submit-label">Submit</span>
+          </button>
+          <p id="vote-message" class="vote-message" role="status" aria-live="polite"></p>
+        </form>
+
+        <dl class="results" aria-label="Today’s results">
+          <div class="stat">
+            <dt class="stat-label">Mean</dt>
+            <dd class="stat-value">
+              <strong id="mean-value">—</strong>
+              <span id="mean-unit" class="stat-unit"></span>
+            </dd>
           </div>
-        </section>
+          <div class="stat">
+            <dt class="stat-label">Median</dt>
+            <dd class="stat-value">
+              <strong id="median-value">—</strong>
+              <span id="median-unit" class="stat-unit"></span>
+            </dd>
+          </div>
+          <div class="stat">
+            <dt class="stat-label">Responses</dt>
+            <dd class="stat-value">
+              <strong id="response-count">0</strong>
+            </dd>
+          </div>
+        </dl>
 
-        <aside class="caveat" role="note">
-          <span class="caveat-mark" aria-hidden="true">i</span>
-          <p>
-            This is an informal, self-selected crowd poll—not expert guidance or a scientific survey.
-            For health or safety decisions, use trusted professional advice. Connection metadata may
-            be processed by the hosting and database providers.
-          </p>
-        </aside>
-
-        <section id="setup-panel" class="setup-panel" hidden aria-labelledby="setup-title">
-          <p class="eyebrow">ONE-TIME SETUP</p>
-          <h2 id="setup-title">Connect the poll database</h2>
-          <p>
-            Add your Supabase project URL and publishable key in <code>config.js</code>, then run the
-            included SQL migration in your Supabase SQL Editor. Setup steps are in the README.
-          </p>
-        </section>
-      </main>
-
-      <footer class="site-footer">
-        <a class="wordmark footer-wordmark" href="./">
-          <span class="wordmark-mark" aria-hidden="true">g</span>
-          <span class="wordmark-name">THE GOLDEN MEAN</span>
-        </a>
-        <p>One question. A thousand little perspectives.</p>
-        <span>© <span id="footer-year">2026</span></span>
-      </footer>
-    </div>
+        <p id="reset-clock" class="reset-note" aria-live="polite">
+          New question at midnight KST
+        </p>
+      </section>
+    </main>
   </body>
 </html>
