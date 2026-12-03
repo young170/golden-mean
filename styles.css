@@ -38,22 +38,13 @@ input:focus-visible {
   padding: clamp(52px, 11vh, 104px) 0 32px;
 }
 
-.page-title {
-  margin: 0 0 clamp(64px, 11vh, 108px);
+.question-prompt {
+  max-width: 600px;
+  margin: 0 auto clamp(64px, 11vh, 108px);
   font-size: clamp(2.3rem, 7vw, 3.75rem);
   font-weight: 600;
   letter-spacing: -0.07em;
-  line-height: 1;
-  text-align: center;
-}
-
-.question-prompt {
-  max-width: 600px;
-  margin: 0 auto 48px;
-  font-size: clamp(1.25rem, 3.7vw, 1.75rem);
-  font-weight: 450;
-  letter-spacing: -0.035em;
-  line-height: 1.4;
+  line-height: 1.08;
   text-align: center;
 }
 
@@ -189,12 +180,8 @@ input:focus-visible {
     padding-top: 48px;
   }
 
-  .page-title {
-    margin-bottom: 64px;
-  }
-
   .question-prompt {
-    margin-bottom: 40px;
+    margin-bottom: 64px;
   }
 
   .results {
